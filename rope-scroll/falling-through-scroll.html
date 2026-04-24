@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hang On</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{font-family:'Inter',sans-serif;background:#fff;color:#111;overflow-x:hidden;}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;height:56px;
+  background:#fff;border-bottom:1px solid #eee;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 48px;z-index:300;
+}
+.nav-logo{font-weight:700;font-size:17px;}
+.nav-links{display:flex;gap:36px;}
+.nav-links a{font-size:14px;color:#111;text-decoration:none;opacity:0.5;}
+.nav-links a.active{opacity:1;border-bottom:2px solid #111;padding-bottom:2px;}
+
+/* ── REAL SCROLLABLE SECTIONS ── */
+/* Each section is 100vh so it clearly feels like moving between pages */
+.section {
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding-top: 56px;
+}
+
+/* section 1 — hero, blank */
+#s1 { background: #fff; }
+
+/* section 2 — content, very light gray tint so you know you're somewhere new */
+#s2 { background: #f9f9f9; }
+#s2 .content { text-align:center; }
+#s2 h2 { font-size:clamp(28px,4vw,48px); font-weight:700; letter-spacing:-0.03em; margin-bottom:16px; }
+#s2 .sub { font-size:16px; color:#888; font-weight:300; line-height:1.8; max-width:360px; margin:0 auto; }
+#s2 .divider { width:40px; height:2px; background:#111; margin:16px auto; border-radius:1px; }
+
+/* features row */
+.features { display:flex; gap:48px; justify-content:center; margin-top:40px; flex-wrap:wrap; }
+.feature { text-align:center; }
+.feature .num { font-size:32px; font-weight:700; letter-spacing:-0.04em; }
+.feature .label { font-size:12px; color:#999; letter-spacing:0.08em; text-transform:uppercase; margin-top:4px; }
+
+/* section 3 — closing, blank */
+#s3 { background: #fff; }
+
+/* ── FIXED CANVAS OVERLAY ── */
+/* Canvas sits on top of everything — character and rope only */
+#canvas-wrap {
+  position: fixed;
+  top: 56px; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 200;
+}
+canvas {
+  width: 100%; height: 100%;
+  display: block;
+}
+
+/* ── HERO TEXT (section 1, fixed overlay) ── */
+#hero-label {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 100;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+#hero-label h1 { font-size:clamp(32px,5vw,60px); font-weight:700; letter-spacing:-0.04em; margin-bottom:12px; }
+#hero-label p  { font-size:16px; color:#999; font-weight:300; }
+
+/* scroll hint */
+#hint {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  z-index: 100; pointer-events: none;
+  transition: opacity 0.5s;
+}
+#hint span { font-size:11px; letter-spacing:.16em; color:#bbb; }
+#hint .arrow {
+  width: 18px; height: 18px;
+  border-right: 1.5px solid #ccc;
+  border-bottom: 1.5px solid #ccc;
+  transform: rotate(45deg);
+  animation: ab 1.5s ease-in-out infinite;
+}
+@keyframes ab {
+  0%,100%{ transform:rotate(45deg) translateY(0); }
+  50%{ transform:rotate(45deg) translateY(5px); }
+}
+
+/* section indicator dots */
+#dots {
+  position: fixed;
+  right: 24px; top: 50%;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 10px;
+  z-index: 100;
+}
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #ddd;
+  transition: background 0.3s, transform 0.3s;
+}
+.dot.active { background: #111; transform: scale(1.4); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Hang On</div>
+  <div class="nav-links">
+    <a href="#s1" class="active">Home</a>
+    <a href="#s2">About</a>
+    <a href="#s3">Contact</a>
+  </div>
+</nav>
+
+<!-- SECTION 1: blank hero -->
+<div class="section" id="s1"></div>
+
+<!-- SECTION 2: content with text (character dodges here) -->
+<div class="section" id="s2">
+  <div class="content">
+    <h2>Why Scroll?</h2>
+    <div class="divider"></div>
+    <p class="sub">Keep going — there's something worth finding at the bottom.</p>
+    <div class="features">
+      <div class="feature">
+        <div class="num">01</div>
+        <div class="label">Discover</div>
+      </div>
+      <div class="feature">
+        <div class="num">02</div>
+        <div class="label">Explore</div>
+      </div>
+      <div class="feature">
+        <div class="num">03</div>
+        <div class="label">Arrive</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3: blank closing -->
+<div class="section" id="s3"></div>
+
+<!-- FIXED CANVAS — character + rope always on top -->
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+</div>
+
+<!-- HERO LABEL over section 1 -->
+<div id="hero-label">
+  <h1>Hang On</h1>
+  <p>Scroll to begin the descent.</p>
+</div>
+
+<!-- SCROLL HINT -->
+<div id="hint">
+  <span>SCROLL</span>
+  <div class="arrow"></div>
+</div>
+
+<!-- SECTION DOTS -->
+<div id="dots">
+  <div class="dot active" id="d0"></div>
+  <div class="dot" id="d1"></div>
+  <div class="dot" id="d2"></div>
+</div>
+
+<script>
+(function(){
+  const canvas     = document.getElementById('c');
+  const ctx        = canvas.getContext('2d');
+  const wrap       = document.getElementById('canvas-wrap');
+  const heroLabel  = document.getElementById('hero-label');
+  const hint       = document.getElementById('hint');
+  const dots       = [document.getElementById('d0'), document.getElementById('d1'), document.getElementById('d2')];
+  const s2         = document.getElementById('s2');
+
+  let W = 0, H = 0;
+
+  function setSize() {
+    W = canvas.width  = wrap.clientWidth;
+    H = canvas.height = wrap.clientHeight;
+  }
+
+  /* ── SCROLL PROGRESS ──
+     3 sections × 100vh = 300vh total.
+     prog 0→0.33 = section 1
+     prog 0.33→0.66 = section 2
+     prog 0.66→1.0  = section 3
+  ── */
+  let rawProg = 0;
+
+  function calcProg() {
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    rawProg = Math.max(0, Math.min(1, window.scrollY / scrollable));
+
+    // hero label fades out as we leave section 1
+    heroLabel.style.opacity = Math.max(0, 1 - rawProg * 8).toString();
+
+    // scroll hint fades after first scroll
+    hint.style.opacity = rawProg > 0.02 ? '0' : '1';
+
+    // active dot
+    const sec = rawProg < 0.38 ? 0 : rawProg < 0.72 ? 1 : 2;
+    dots.forEach((d, i) => d.classList.toggle('active', i === sec));
+  }
+
+  /* ── DODGE ── */
+  const MAN_HALF = 52, PAD = 44;
+  let lockedDodge = null;
+  let dodgeTgt = 0;
+
+  function updateDodge(gripY) {
+    // only dodge in section 2 (prog 0.33 → 0.72)
+    if (rawProg < 0.33 || rawProg > 0.72) {
+      lockedDodge = null;
+      dodgeTgt = 0;
+      return;
+    }
+
+    const bodyTop = gripY + 44 + 6;
+    const bodyBot = bodyTop + 20*2 + 2 + 64 + 82 + 12;
+    const manCX   = W / 2;
+
+    // use the actual content element inside s2, not the full section
+    const content = s2.querySelector('.content');
+    if (!content) return;
+    const r    = content.getBoundingClientRect();
+    const bTop = r.top    - 56;
+    const bBot = r.bottom - 56;
+    const bL   = r.left;
+    const bR   = r.right;
+
+    const overlapping = bodyBot >= bTop && bodyTop <= bBot &&
+                        (manCX + MAN_HALF) > bL && (manCX - MAN_HALF) < bR;
+
+    if (!overlapping) { lockedDodge = null; dodgeTgt = 0; return; }
+    if (lockedDodge !== null) { dodgeTgt = lockedDodge; return; }
+
+    // move just enough to clear the content block
+    const tL  = bL - PAD - MAN_HALF;
+    const tR  = bR + PAD + MAN_HALF;
+    const roomL = tL;
+    const roomR = W - tR;
+    const off = roomL >= roomR ? tL - W/2 : tR - W/2;
+    lockedDodge = off;
+    dodgeTgt    = off;
+  }
+
+  /* ── DRAW ROPE with behind-text dimming ── */
+  function drawRope(x0, y0, cpX, cpY, x1, y1) {
+    ctx.save();
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth   = 2;
+    ctx.lineCap     = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cpX, cpY, x1, y1);
+    ctx.stroke();
+
+    // dim rope where it crosses s2
+    const r = s2.getBoundingClientRect();
+    const bTop = r.top - 56, bBot = r.bottom - 56;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, bTop, W, bBot - bTop);
+    ctx.clip();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(cpX,cpY,x1,y1);ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(cpX,cpY,x1,y1);ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* ── DRAW MAN ── */
+  function drawMan(cx, gripY, wiggle, t) {
+    ctx.save();
+    ctx.fillStyle = ctx.strokeStyle = '#111';
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const HR=20,BH=64,LW=11,AL=44;
+    const headTopY  = gripY+AL+6;
+    const headCY    = headTopY+HR;
+    const shoulderY = headCY+HR+2;
+    const hipY      = shoulderY+BH;
+
+    const rSw=Math.sin(t*1.6+1)*38*wiggle, rFo=Math.sin(t*1.3+.5)*28*wiggle;
+    ctx.lineWidth=LW;
+    ctx.beginPath();ctx.moveTo(cx+5,shoulderY+6);
+    ctx.lineTo(cx+26+rSw,shoulderY+34+rSw*.35);
+    ctx.lineTo(cx+32+rSw+rFo*.6,shoulderY+56+rFo);ctx.stroke();
+
+    const llS=Math.sin(t*1.2+.3)*32*wiggle, llH=Math.sin(t*1.5+.8)*22*wiggle;
+    ctx.beginPath();ctx.moveTo(cx-6,hipY);
+    ctx.lineTo(cx-12+llS,hipY+42);ctx.lineTo(cx-16+llS+llH,hipY+80);ctx.stroke();
+
+    const rlS=Math.sin(t*1.2+.3+Math.PI)*32*wiggle, rlH=Math.sin(t*1.5+.8+Math.PI)*22*wiggle;
+    ctx.beginPath();ctx.moveTo(cx+6,hipY);
+    ctx.lineTo(cx+12+rlS,hipY+42);ctx.lineTo(cx+16+rlS+rlH,hipY+80);ctx.stroke();
+
+    ctx.lineWidth=14;
+    ctx.beginPath();ctx.moveTo(cx,shoulderY);ctx.lineTo(cx,hipY);ctx.stroke();
+
+    const lSw=Math.sin(t*1.1+.4)*9*wiggle;
+    ctx.lineWidth=LW;
+    ctx.beginPath();ctx.moveTo(cx-5,shoulderY+6);
+    ctx.lineTo(cx-8+lSw,shoulderY-16);ctx.lineTo(cx-2+lSw,gripY+AL);ctx.stroke();
+
+    ctx.lineWidth=0;
+    ctx.beginPath();ctx.arc(cx,headCY,HR,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    return hipY+82+12;
+  }
+
+  /* ── RENDER LOOP ── */
+  let curProg=0, dodgeCur=0, animT=0;
+
+  function frame(ts) {
+    animT    = ts / 1000;
+    curProg  += (rawProg  - curProg)  * 0.07;
+    dodgeCur += (dodgeTgt - dodgeCur) * 0.008;
+
+    if (!W || !H) { requestAnimationFrame(frame); return; }
+
+    ctx.clearRect(0, 0, W, H);
+
+    const cx    = W / 2;
+
+    /* character position:
+       prog 0    → gripY = H/2  (centred, section 1)
+       prog 0.5  → gripY = H/2  (still centred but may have dodged sideways)
+       prog 1    → gripY = H/2  (back to centre, section 3)
+       Vertically always centred — HORIZONTAL dodge is what moves him.
+       We keep vertical at center always, horizontal dodges for text.        */
+    const gripY  = H / 2;
+    const wiggle = rawProg > 0.1 && rawProg < 0.9 ? 1 : 0;
+    const manCX  = cx + dodgeCur;
+
+    updateDodge(gripY);
+
+    // rope from top
+    const cpX = cx + dodgeCur * 0.5;
+    const cpY = gripY * 0.55;
+    drawRope(cx, 0, cpX, cpY, manCX, gripY);
+
+    // draw man
+    drawMan(manCX, gripY, wiggle, animT);
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ── BOOT ── */
+  setSize();
+  calcProg();
+  window.addEventListener('scroll', calcProg, {passive:true});
+  window.addEventListener('resize', ()=>{ setSize(); calcProg(); });
+  window.addEventListener('load',   ()=>{ setSize(); calcProg(); });
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
